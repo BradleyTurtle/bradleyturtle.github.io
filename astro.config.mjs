@@ -19,7 +19,7 @@ const codeTheme = {
 
 // https://astro.build/config
 export default defineConfig({
-	site: 'https://bradleyturtle.github.io',
+	site: 'https://bradleyturtle.com',
 	integrations: [mdx(), sitemap()],
 	fonts: [
 		{
