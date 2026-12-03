@@ -2,7 +2,7 @@
 title: 'AoMC x64 Day 1'
 description: 'day1'
 pubDate: 2026-12-02
-tags: ['coding', 'turtlelife']
+tags: ['AoMC', 'coding']
 ---
 
 ### Advent of Machine Code (x64)
