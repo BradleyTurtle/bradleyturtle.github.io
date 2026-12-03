@@ -1,7 +1,7 @@
 ---
 title: 'AoMC x64 Day 2'
 description: 'day2'
-pubDate: 2026-12-02
+pubDate: 2026-12-03
 tags: ['AoMC', 'coding']
 ---
 
@@ -68,7 +68,10 @@ The first thing to update is:
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  50 45 00 00 64 86 02 00 00 00 00 00 00 00 00 00
 ```
-The imports section counts as initialized data, so I had to set
+The `NumberOfSections` is now set to `2` instead of `1` since I'll
+be adding a new section.
+
+The new section counts as initialized data, so I had to set
 that field now (it was previously zeroed).
 ```machinecode
 ; 60:00 04 00 00 (SizeOfInitializedData)
@@ -77,7 +80,7 @@ that field now (it was previously zeroed).
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 04 00 00 00 00 00 00 00 10 00 00 00 10 00 00
 ```
-Now it's `0x400` so the `.idata` section should be that big. 
+Now it's `0x400` so the new (`.idata`) section should be that big. 
 
 The next thing I had to remember--after lots of head scratching--
 was that the `SizeOfImage` field needs to be updated to account for
@@ -161,16 +164,16 @@ time.
  08 21 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
 The first field is the Relative Virtual Address (RVA) of what's
-called the Import Lookup Table (ILT). This is the list of the
+called the Import Lookup Table (ILT). The ILT is the list of the
 actual symbols to import from the dll.
 
 I skipped the timestamp and forwarder chain both of which are not
 necessary to fill in. The Name is the RVA that points to the name
-of the dll. And the last field is the RVA to the Import Address
-Table which is ultimately where the symbol addresses will be
-loaded at load time. Keep in mind that this section starts at RVA
-0x2000 and that maps to the file address 0x400. This is one of the
-areas where it can get kind of confusing to keep track of--I
+string of the dll. And the last field is the RVA to the Import
+Address Table which is ultimately where the symbol addresses will
+be loaded at load time. Keep in mind that this section starts at
+RVA 0x2000 and that maps to the file address 0x400. This is one of
+the areas where it can get kind of confusing to keep track of--I
 constantly have to translate between the two.
 
 This table is terminated by 20 bytes of zeros.
@@ -179,15 +182,18 @@ This table is terminated by 20 bytes of zeros.
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 
 ```
+Each entry is 20 bytes and the end of the table is marked by an
+all null entry. The other 12 zero bytes were added above after the
+IAT address.
 
 ### Import Lookup Table
 
 Each entry is 8 bytes and points to an entry in the Hint/Name
 Table. The Hint/Name table contains a 16 bit hint which is an
-index in the export table for the loader to start searching from.
-The name field is a variable length, null-terminated string of the
-symbol to import. Here's the table already pointing to some spots
-that don't exist yet:
+index in the export table of the dll for the loader to start
+searching from. The name field is a variable length,
+null-terminated string of the symbol to import. Here's the table
+already pointing to some spots that don't exist yet:
 ```machinecode
 ; Import Lookup Table
 ; 428:20 22 00 00 00 00 00 00 (RVA of ExitProcess) (0x2220)
@@ -206,13 +212,13 @@ used to write to the console.
 ; 440: 00 00 00 00 00 00 00 00 (terminator) 
  00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
 ```
-A zero-filled entry again marks the end of the table.
+Again, a zero-filled entry marks the end of the table.
 
 ### Import Address Table
 
 There's a bunch of extra padding space before this table to allow
 the ILT to grow when more functions are added. This is where the
-loader binds the addresses from the dll to. So I added the same
+loader binds the addresses from the dll. So I added the same
 entries as the ILT--they'll get replaced by the loader with the
 resolved symbol addresses.
 
@@ -263,16 +269,25 @@ a hint. A binary search is performed on the name anyways.
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  57 72 69 74 65 43 6F 6E 73 6F 6C 65 41 00 00 00
 ```
+These are tightly packed and not aligned any which way. It's just
+the 16-bit (`WORD`) followed by the null-terminated string.
+There's no terminating record or anything since these entries are
+addressed directly by the ILT. Then after this data, the file is
+just padded out to `0x7FF` meaning the total exe size is `0x800`
+bytes long (2KB). That's pretty big, but remember, I'm not using
+any tricks to shrink the size and I'm also adding plenty of extra
+space to grow some of these tables. See the [full
+listing](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/refs/heads/main/aomc/day2.hex).
 
-### Oof
+### Oof, No Hello Yet?
 Well this should run just like the last program since I haven't
 changed the actual code yet. And it should at least load and
 execute. And if it does, it means I have correctly set up the
 imports and the loader is happy with my exe. This is an
 underwhelming finish but I think it'll be better to cover the code
 in tomorrow's blog. It'll be a good opportunity to detail my
-journey in learning how to make sense of the Intel/AMD
+journey into learning how to make sense of the Intel/AMD
 documentation on instruction encoding.
 
-Here is the [full
-listing](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/refs/heads/main/aomc/day2.hex).
+Again, here is the [full
+listing for day 2](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/refs/heads/main/aomc/day2.hex).
