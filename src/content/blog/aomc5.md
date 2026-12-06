@@ -41,7 +41,8 @@ files):
  00 04 00 00 00 10 00 00 00 10 00 00 00 10 00 00
 ```
 I'm choosing 4KB here (`0x1000`) because that's the size for the
-VM Page anyways and I'll need the space for some scr
+VM Page anyways and I'll need the space for some scratch buffers
+and other things down the line.
 
 I also need to set up the section header and update the number of
 sections.
@@ -74,7 +75,12 @@ field from the last section:
 So now I have a section that doesn't exist in the file but will
 exist when the program loads. The loader will allocate 4KB of
 space starting at RVA 0x3000 just after the end of the `.idata`
-section. It's up to me to decide how to use that memory.
+section. The characteristics used are:
+`IMAGE_SCN_CNT_UNINITIALIZED_DATA (0x80)` to mark it as
+uninitialized,
+`IMAGE_SCN_MEM_READ (0x40000000)` for read and
+`IMAGE_SCN_MEM_WRITE (0x80000000)` for write.
+It's up to me to decide how to use this memory.
 
 ### Storing Some Data
 At this point I was able to test the program. It loads
@@ -101,15 +107,15 @@ rax` that begins at `0x20F`. This has the opcode recipe of 89 /r
 which is the encoding for `MOV reg/mem64, reg64`. And I needed to
 address the 64-bit register, `rax` so I needed `REX.W` (`0x48`).
 For RIP-relative addressing, I need mod `00` and `r/m` `101` so my
-`ModR/M` byte is `00 000 101 -> 0000 0101 -> 0x05`. The reg field
-is zero since that's the number for `rax` here. Now I just needed
-to figure out the `disp32` so the `rip` after this instruction
-will be at RVA `0x1016` and since this is the first data member
-I'll be using in `.bss`, it'll start at RVA `0x3000` and take up 8
-bytes there. note: I'll need to keep track of that in comments
-since the actual bytes don't exist in the raw data! So `0x3000 -
-0x1016 = 0x1FEA`. So putting it together with the base opcode in
-the right spot yields: `48 89 05 EA 1F 00 00`.
+`ModR/M` byte is `00 000 101 -> 0000 0101 -> 0x05`. The `reg`
+field is zero since that's the number for `rax` here. Now I just
+needed to figure out the `disp32` so the `rip` after this
+instruction will be at RVA `0x1016` and since this is the first
+data member I'll be using in `.bss`, it'll start at RVA `0x3000`
+and take up 8 bytes there. note: I'll need to keep track of that
+in comments since the actual bytes don't exist in the raw data! So
+`0x3000 - 0x1016 = 0x1FEA`. So putting it together with the base
+opcode in the right spot yields: `48 89 05 EA 1F 00 00`.
 
 
 ### Writing a Procedure
@@ -132,7 +138,7 @@ print:
     mov     rcx, qword ptr [rip+????]   ; the handle ptr
     xor     r9d, r9d            ; ignore bytes written
     mov     qword ptr [rsp+20h], r9
-call [rip + ????]                   ; disp32 to WriteConsoleA 
+call [rip + ????]               ; disp32 to WriteConsoleA 
 
     add     rsp, 28h
 ret
@@ -170,26 +176,26 @@ figured I'd leave them unfilled until I'm ready.
 
 The first instruction above that is new is the `movzx r8d, byte
 ptr [rcx]` instruction. Let me break down my thought process. Does
-it need a `REX`? Yes. I need the `REX.R` to access `r8`. What's
+it need a `REX`? Yes. I need the `REX.R` to access `r8d`. What's
 the opcode recipe for `movzx reg32, reg/mem8`? Looked it up: `0F
 B6 /r`. I'll definitely need a `ModR/M` byte. What addressing mode
 do I need? I just need register-indirect which is `mod` bits `00`.
 What should the `reg` bits be? The `/r` tells me that's the
-register arg so the bits are `000` since it's `r8`. What about
+register arg so the bits are `000` since it's `r8d`. What about
 `r/m`? The indirect register operand is `[rcx]` which is
 register `1` so bits `001`. So putting it together, `44` for
 `REX.R`, `0F B6` for the opcode and then just `01` for the
 `ModR/M` byte--hence `44 0F B6 01`.
 
-And this instruction is fetching the 8-bit size from the base of
-the address stored in `rcx`, by the way. That's why it's getting
-put into `r8`--since the string length is the 3rd parameter to the
+And this instruction is fetching the 8-bit size stored at the
+address stored in `rcx`, by the way. That's why it's getting put
+into `r8d`--since the string length is the 3rd parameter to the
 function.
 
 The next one is `lea rdx, [rcx+1]` which I'm using to get the
 address of the string bytes after the size byte. I used `lea` to
 load the string on Day 3, but that time I used RIP-relative
-addressing. This time it's register-indirect with 8 bit
+addressing. This time it's register-indirect with 8-bit
 displacement. Here's the encoded instruction again for reference
 before I break it down: `48 8D 51 01`. So first off, it's dealing
 with 64-bit registers so I need `REX.W`. Looking at it I don't
