@@ -1,7 +1,7 @@
 ---
 title: 'AoMC x64 Day 4'
-description: 'day3'
-pubDate: 2026-12-04:21:50:00
+description: 'day4'
+pubDate: 2026-12-04:10:00:00
 tags: ['AoMC', 'coding']
 ---
 
