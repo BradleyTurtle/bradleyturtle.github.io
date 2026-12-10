@@ -8,18 +8,18 @@ tags: ['AoMC', 'coding']
 ### Data Cleanup
 So the first thing I did was to get rid of the string that I put
 in the middle of the `.text` section. This served me well for
-testing things out, but it was no longer needed. And I figured
-while I was at it, I'd set up a proper read only data section for
-strings that actually pertain to the program.
+testing things out, but it was no longer needed. I figured
+while I was at it, I'd also set up a proper read only data section
+for strings that actually pertain to the program.
 
 ### Adding a New Section
-So I went along thinking I could just add a section after the
-`.bss` section to avoid having to shift stuff down. That was not
-the case. Or at least I'm pretty sure it wasn't. It seems like the
-order that the sections are declared in the section header table
-is the order that they must physically appear in the file. Or I
-think it's that the Virtual Address of each section must be
-greater than the previous that I actually ran up against. Either
+So I went along thinking I could just add a new section header
+after the `.bss` section header to avoid having to shift stuff
+down in the table. That was not the case. Or at least I'm pretty
+sure it wasn't. It seems like the order that the sections are
+declared in the section header table is the order that they must
+physically appear in the file. Or I think that the Virtual
+Address of each section must be greater than the previous. Either
 way, I swapped the new `.data` section in to where the `.bss`
 section was. So the `.bss` addresses are all now starting from
 `0x4000` and the new section begins at `0x3000`.
@@ -31,7 +31,7 @@ section was. So the `.bss` addresses are all now starting from
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  00 00 00 00 40 00 00 C0 2E 64 61 74 61 00 00 00
 ; 1A0:00 10 00 00 (VirtualSize)
-; :00 40 00 00 (VirtualAddress)
+; :00 30 00 00 (VirtualAddress)
 ; :00 02 00 00 (SizeOfRawData)
 ; :00 08 00 00 (PointerToRawData)
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
@@ -44,7 +44,7 @@ section was. So the `.bss` addresses are all now starting from
 ; .bss
 ; 1C0: 2E 62 73 73 00 00 00 00 (Name)
 ; :00 10 00 00 (VirtualSize)
-; :00 30 00 00 (VirtualAddress)
+; :00 40 00 00 (VirtualAddress)
 ; Note: A BSS section has no raw data!
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  2E 62 73 73 00 00 00 00 00 10 00 00 00 40 00 00
@@ -57,7 +57,7 @@ section was. So the `.bss` addresses are all now starting from
 ```
 
 So the new section has the read and initialized data
-characteristic. I also had to remember to update the
+characteristics. I also had to remember to update the
 `NumberOfSections` and `SizeOfInitializedData`. The `SizeOfImage`
 field also had to be updated to accommodate the new section.
 

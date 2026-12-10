@@ -11,19 +11,20 @@ slowly slogging through it, but it hasn't been easy. I'm still
 trying to figure out the best way to manage some of the challenges
 around all of the manual address calculation and layout stuff. I
 have a few strategies I'd like to try to employ going forward but
-got through despite not having them.
+it took a few costly mistakes to really underscore the need for
+them.
 
 ### Cmdline Time
 So now it's finally time to parse out the input and output path
 arguments or error out if one is missing. In terms of validation
-and air-tightness--there really isn't any here. Again, this is
+and air-tightness, there really isn't any here. Again, this is
 intended as a quick and dirty solution to get me to something that
 will help me generate a program that processes my machine-code
 source in a more manageable way. As my tooling improves, so too
-will the robustness of the programs, ideally. Now that I'm storing
-a 16-bit length prefix for strings, I updated the code to copy the
-command line string. Note here that I'm still limiting the string
-to 512.
+will the robustness of the programs (hopefully). Now that I'm
+storing a 16-bit length prefix for strings, I updated the code to
+copy the command line string. Note here that I'm still limiting
+the string to 512.
 
 ```machinecode
 ; 2B0:48 8B F8 (mov rdi, rax) str to rdi
@@ -38,13 +39,19 @@ to 512.
 ```
 clearing `ecx` and setting `ch` to `2` to limit to scanning up to
 512 byte command line strings. And this is the first time I've
-show the usage of a `jcc` instruction, in this case a `jne`. This
+shown the usage of a `jcc` instruction, in this case a `jne`. This
 version takes a 32 bit displacement. A lot of times I can get away
 with an 8-bit displacement, however the region I'm jumping too is
 greater than `127` which means an 8-bit can't reach. So in this
 case the opcode for `jne disp32` is `0F 85`. This will jump to the
 error path which ultimately prints an error message, then the
-usage and finally `ExitProcess`.
+usage and finally `ExitProcess`. I actually realized this the hard
+way. The distance to the address I'm calling `too_long` here is
+actually "too far" which is greater than +127 (but less than 255).
+I suppose in the moment I had forgotten that displacements are
+always (AFAIK) signed. The 8-bit displacement can only reach to 
+`-128` or `+127` from the address of the next instruction. So I
+had to swap in the `disp32` version.
 
 Now that I had the string scanned, I needed to get the length.
 Like last time I resort to bit manipulation to invert the number
@@ -125,7 +132,8 @@ note here that this `jnc` instruction takes an `8-bit`
 displacement since it's close enough to the target destination.
 
 ### Next Time
-I'll save some of the juicy bits for the next post. There I'll
-cover the parse/store path code and the simple error handling.
+I'll save covering the parse/store path code and the simple error
+handling for the next post. Because it was at that point where I
+learned a hard lesson that I'm still trying to process.
 Here's the [full
 listing](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/refs/heads/main/aomc/day7.hex)
