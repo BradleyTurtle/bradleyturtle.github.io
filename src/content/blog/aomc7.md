@@ -108,3 +108,9 @@ strings for usage info and a few error strings for now:
 I also cleaned up the call to print the "Hello, Turtle!" string.
 And in the next post I'll go over the changes I made to handle the
 command line argument handling.
+
+Here's [the
+listing](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/2ff431df8ead9e41a1bc6e58ea6431ac1804bdc3/aomc/day7.hex)
+To be honest it's a little bit of a mess as I started beginning
+planning some stuff for the next day but the data section should
+all be there and intact.
