@@ -138,3 +138,5 @@ Next I'll add error reporting that gives the file/line/col of the
 failure and then prints the failing line with a little `^`
 pointing to the offset where the error was encountered. Once
 that's done, I can start to set up the byte conversion code.
+Here's [the
+listing](https://raw.githubusercontent.com/BradleyTurtle/MachineCodeSamples/refs/heads/main/aomc/day12.hex).
