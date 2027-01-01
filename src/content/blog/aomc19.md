@@ -137,12 +137,12 @@ After that byte got parsed, I'm unconditionally jumping back to
 the top of the loop. Then the error handling and cleanup:
 ```machinecode
 ; +9A5, 17A5
-; [E9 ->> syntax_err]			; jmp syntax_err
-;			disp: 1340 - 17AA = FFFFFB96
+; [E9 ->> syntax_err]           ; jmp syntax_err
+;           disp: 1340 - 17AA = FFFFFB96
 
-; #pb_done 						; RVA 17AA
-; [48 83 C4 08]					; add rsp, 08h
-; [C3]							; ret
+; #pb_done                      ; RVA 17AA
+; [48 83 C4 08]                 ; add rsp, 08h
+; [C3]                          ; ret
 ;+0 +1 +2 +3 +4 +5 +6 +7 +8 +9 +A +B +C +D +E +F
  05 9B EA 92 01 E9 96 FB FF FF 48 83 C4 08 C3 00
 ```
