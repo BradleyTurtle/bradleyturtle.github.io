@@ -17,7 +17,7 @@ Both the 32-bit `real_addr` and `virt_addr` variables start at 0
 and advance for each byte inserted into the destination file.
 These directives manually advance them. The practical purpose for
 this is to control the mapping of file offsets to virtual address
-ranges. These two variables form the basis for the reset of the
+ranges. These two variables form the basis for the rest of the
 features for `tml` as it stands. Recall that the program I've been
 writing has a `.text` section that starts at file address `0x200`
 and the RVA begins at `0x1000`. So in the manual layout, raw
@@ -94,12 +94,12 @@ virtual sections for uninitialized data, i.e. `.bss`:
 @virt +04       ; <- 3FF, 4004
 #var2           ; This one now begins at 4004
 ```
-So I can add the `+` prefix can be added before the value and it
-will add the value to the given address instead of setting the
-address explicitly. This works for `real` and `virt`. It may come
-in handy for `real` for adding a specific amount of padding
-without having to worry about tracking the exact offset for
-instance--it makes that code relocatable in a sense. For example:
+So I can add the `+` prefix  before the value and it will add the
+value to the given address instead of setting the address
+explicitly. This works for `real` and `virt`. It may come in handy
+for `real` for adding a specific amount of padding without having
+to worry about tracking the exact offset for instance--it
+makes that code relocatable in a sense. For example:
 
 ```machinecode
 ; real, virt
@@ -189,13 +189,13 @@ the code comments as well. Here's the first 16 bytes of the
 Similar to before, I'm nudging the stack pointer for the calling
 convention's required 16 byte alignment when jumping to
 `syntax_err` specifically. And then some zeroing of registers and
-worth mentioning is that I'm just doing a `mov eax, dword ptr
-[rsi]` here to read in the four bytes after the detected `@` from
-earlier. There's also `lodsd` which does exactly this but that'll
-advance `rsi` and I want to also check for `virt` so I figured
-I'd just do it this way and move on. But yeah, that last `cmp`
-instruction's immediate is just the string `real` in reverse due
-to endianness. If that doesn't match, I try `virt`:
+then I'm just doing a `mov eax, dword ptr [rsi]` here to read in
+the four bytes after the detected `@` from earlier. There's also
+`lodsd` which does exactly this but that'll advance `rsi` and I
+want to also check for `virt` so I figured I'd just do it this way
+and move on. But yeah, that last `cmp` instruction's immediate is
+just the string `real` in reverse due to endianness. If that
+doesn't match, I try `virt`:
 ```machinecode
 ; +891, 1691
 ; [75 -> pd_not_real]           ; jne pd_not_real
